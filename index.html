@@ -1693,7 +1693,17 @@ function initRoof(root){
   const plan=root.querySelector('.floorplan'),grip=root.querySelector('.wall-grip');
   const control=grip.querySelector('input'), toggle=root.querySelector('[data-plan]');
   const reading=root.querySelector('.roof-reading'), words=[...plan.querySelectorAll('h1 span')];
-  let open=false,drag=null,unfold;
+  const state=current.split('/')[2];
+  if(/^\d{2}$/.test(state))control.value=state;
+  let open=state==='open',drag=null,unfold;
+  const remember=()=>{
+    if(!root.isConnected||!current.startsWith('read/21'))return;
+    const segment=open?'open':control.value==='41'?'':control.value;
+    const target='read/21'+(segment?'/'+segment:'');
+    if(target===current)return;
+    history.replaceState(history.state,'','#'+target);
+    current=target;
+  };
   const layout=()=>{
     const w=plan.clientWidth,h=plan.clientHeight;
     if(!w||!h)return;
@@ -1735,7 +1745,10 @@ function initRoof(root){
     control.setAttribute('aria-valuetext',control.value+' percent on the left');
     layout();
   };
-  const stop=()=>{drag=null;plan.classList.remove('dragging')};
+  const stop=()=>{
+    if(drag!==null)remember();
+    drag=null;plan.classList.remove('dragging');
+  };
   const slide=e=>{
     if(drag!==e.pointerId)return;
     const box=plan.getBoundingClientRect();
@@ -1750,27 +1763,31 @@ function initRoof(root){
   };
   grip.onpointermove=slide;
   grip.onlostpointercapture=grip.onpointercancel=grip.onpointerup=stop;
-  control.oninput=update;
+  control.oninput=()=>{update();if(drag===null)remember()};
   control.onkeydown=e=>{
     if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End','PageUp','PageDown'].includes(e.key))e.stopPropagation();
+  };
+  const syncPlan=()=>{
+    toggle.setAttribute('aria-pressed',String(open));
+    toggle.querySelector('span').textContent=open?'Divide rooms':'Open plan';
+    control.disabled=open;
+    root.classList.toggle('open-plan',open);
+    update();
   };
   toggle.onclick=()=>{
     stop();open=!open;
     clearTimeout(unfold);
     plan.classList.add('changing');
     unfold=setTimeout(()=>plan.classList.remove('changing'),720);
-    toggle.setAttribute('aria-pressed',String(open));
-    toggle.querySelector('span').textContent=open?'Divide rooms':'Open plan';
-    control.disabled=open;
-    root.classList.toggle('open-plan',open);
-    layout();
+    syncPlan();remember();
   };
   root.querySelector('[data-begin]').onclick=()=>{
     reading.focus({preventScroll:true});
     reading.scrollIntoView({behavior:motion.matches?'instant':'smooth',block:'start'});
   };
   const resize=new ResizeObserver(layout);
-  resize.observe(plan);update();
+  resize.observe(plan);syncPlan();
+  if(state==='text')reading.scrollIntoView({behavior:'instant',block:'start'});
   clean=()=>{resize.disconnect();clearTimeout(unfold)};
 }
 
