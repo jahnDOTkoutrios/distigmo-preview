@@ -1680,6 +1680,9 @@ function initTags(initial,returning){
   function pin(t){
     const restoreOrigin=aside.contains(document.activeElement);
     pinned=t||null;
+    if(pinned && origin?.dataset.tag!==pinned){
+      origin=links.find(a=>a.dataset.tag===pinned && !a.hidden);
+    }
     aside.classList.toggle('pinned',!!pinned);
     for(const a of links){
       const active=a.dataset.tag===pinned;
@@ -1689,7 +1692,7 @@ function initTags(initial,returning){
     }
     if(pinned)show(pinned);
     else if(!shown||!matching(shown).length)show(topHit);
-    if(!pinned&&restoreOrigin)(origin||input).focus({preventScroll:true});
+    if(!pinned&&restoreOrigin)(origin&&!origin.hidden?origin:page).focus({preventScroll:true});
   }
   function aim(e){
     if(e.pointerType==='touch'||pinned)return;
@@ -1736,13 +1739,15 @@ function initTags(initial,returning){
   };
   if(saved){
     input.value=saved.query;filter();
+
+    origin=links[saved.originIndex];
     if(!pinned&&saved.preview)show(saved.preview);
     index.scrollTop=saved.list;
     aside.scrollTop=saved.aside;
   }
   pin(pinned);
   function save(){
-    keywordMemory.set(current,{query:input.value,list:index.scrollTop,aside:aside.scrollTop,preview:shown});
+    keywordMemory.set(current,{query:input.value,list:index.scrollTop,aside:aside.scrollTop,preview:shown,originIndex:links.indexOf(origin)});
   }
   tagController={pin,save};
   clean=()=>{save();tagController=null};
