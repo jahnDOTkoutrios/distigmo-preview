@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#f3f3f3">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src 'self' data:; connect-src 'self'">
+<title>D:stigmo · Preview</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M11 1h10v10H11zM11 21h10v10H11z'/%3E%3C/svg%3E">
+<style>
+@font-face{font-family:Di;src:local("ABCDiatypeGreekUnlicensedTrial-Medium"),local("ABC Diatype Greek Unlicensed Trial Medium"),local("Helvetica Neue Medium");font-weight:500}
+*{box-sizing:border-box}
+:root{--side:clamp(88px,min(8vw,22vh),124px);--paper:#f3f3f3}
+body{margin:0;background:var(--paper);color:#000;font:500 13px/1.15 Di,"Helvetica Neue",Helvetica,Arial,sans-serif;min-height:100vh;min-height:100svh;display:grid;place-items:center}
+main{display:grid;grid-template-columns:var(--side) 0;grid-template-rows:repeat(3,var(--side));position:relative}
+h1, label{width:var(--side);height:var(--side);background:#000;color:white;display:flex;justify-content:space-between;font:inherit;margin:0;padding:5px 6px}
+label{grid-row:3;cursor:text}
+form{grid-column:2;grid-row:3;width:min(294px,calc(50vw - var(--side)/2 - 18px));align-self:start}
+.row{display:flex;background:black;padding:4px;gap:4px}
+input, button{font:inherit;appearance:none;background:#000;color:white;border:0;border-radius:0;padding:7px}
+input{background:var(--paper);color:black;min-width:0;flex:1;outline-offset:-2px}
+input::placeholder{color:#5c5c5c;opacity:1}
+button{cursor:pointer}
+button:hover,button:focus-visible{background:var(--paper);color:black}
+button:disabled{cursor:progress}
+#notice{display:block;padding:5px 6px}
+@media(max-width:720px){main{grid-template-columns:var(--side) minmax(0,1fr);width:min(380px,calc(100vw - 26px))}form{width:100%}input{font-size:16px}button{min-height:39px}}
+@media(prefers-reduced-motion:no-preference){main.busy h1{animation:blink .82s ease-in-out infinite alternate}@keyframes blink{to{transform:translateY(30%)}}}
+</style>
+</head>
+<body>
+<main>
+<h1>Distigmo <span>:</span></h1>
+<label for="entry">Preview <span>:</span></label>
+<form autocomplete="off">
+<div class="row"><input id="entry" required type="password" aria-label="Preview password" placeholder="Password" autocomplete="off" spellcheck="false" aria-describedby="notice"><button type="submit">Open</button></div>
+<output id="notice" aria-live="polite"></output>
+<noscript>Enable JavaScript to open the preview.</noscript>
+</form>
+</main>
+<script>
+(() => {
+  'use strict';
+  async function decrypt(subtle, bytes, secret, iterations) {
+  const base = await subtle.importKey('raw',secret,'PBKDF2',false,['deriveKey']);
+  const aes = await subtle.deriveKey(
+    {name:'PBKDF2',salt:bytes.subarray(0,16),iterations,hash:'SHA-256'},
+    base,{name:'AES-GCM',length:256},false,['decrypt']
+  );
+  return subtle.decrypt({name:'AES-GCM',iv:bytes.subarray(16,28)},aes,bytes.subarray(28));
+}
+  const field = document.querySelector('#entry');
+  const notice = document.querySelector('#notice');
+  const button = document.querySelector('button');
+  const main = document.querySelector('main');
+  if (!globalThis.crypto?.subtle || !globalThis.DecompressionStream) {
+    notice.textContent = 'Open this page over HTTPS in a recent browser.';
+    button.disabled = true;
+    return;
+  }
+  const load = () => fetch('./payload.bin?v=c2cc177f9b45', {credentials:'omit'})
+    .then(r => r.ok ? r.arrayBuffer() : null).then(data => data && new Uint8Array(data)).catch(() => null);
+  let payload = load();
+  document.querySelector('form').addEventListener('submit', async event => {
+    event.preventDefault();
+    if (button.disabled || !field.value) return;
+    const secret = new TextEncoder().encode(field.value);
+    field.value = '';
+    button.disabled = true;
+    field.readOnly = true;
+    main.classList.add('busy');
+    notice.textContent = 'Opening…';
+    let bytes, html;
+    try {
+      bytes = await payload;
+      if (!bytes || bytes.length < 44) throw new Error();
+      const compressed = await decrypt(crypto.subtle,bytes,secret,600000);
+      const stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'));
+      html = await new Response(stream).text();
+    } catch {
+      const failed = !bytes || bytes.length < 44;
+      if (failed) payload = load();
+      notice.textContent = failed ? 'Could not load the preview. Try again.' : 'Could not open. Check the password.';
+      button.disabled = false;
+      field.readOnly = false;
+      main.classList.remove('busy');
+      field.focus();
+      return;
+    } finally {
+      secret.fill(0);
+    }
+    document.open();
+    document.write(html);
+    document.close();
+  });
+})();
+</script>
+</body>
+</html>
