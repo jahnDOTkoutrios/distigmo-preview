@@ -692,8 +692,8 @@ html[data-turn=relay]::view-transition-new(root){animation:unfold .42s var(--tur
 .roof [data-begin]:hover span{transform:translateY(3px)}
 .roof-cover,.roof-foot{padding-inline:var(--edge)}
 .floorplan{--wall:clamp(3px,.33vw,9px);--door:clamp(28px,4.4vw,116px);position:relative;width:100%;height:clamp(32vw,calc(81svh - var(--top) * 2),48vw);border:var(--wall) solid;isolation:isolate;user-select:none;touch-action:pan-y}
-.reader.roof h1{margin:0;position:absolute;inset:0;line-height:1;letter-spacing:-.053em;font-size:0}
-.roof h1>span{position:absolute;display:block;transform:translate(-50%,-50%);white-space:nowrap;letter-spacing:-.053em;line-height:1}
+.reader.roof h1{margin:0;position:absolute;inset:0;line-height:1;overflow:hidden;pointer-events:none;font-size:0}
+.roof h1>span{position:absolute;display:block;transform:translate(-50%,-50%);white-space:nowrap;letter-spacing:-.022em;line-height:1}
 .floorplan.changing:not(.dragging) h1>span{transition:top .43s var(--ease),left .51s .14s var(--ease),font-size .51s .14s var(--ease)}
 .open-plan .floorplan.changing h1>span{transition:top .51s .16s var(--ease),left .45s var(--ease),font-size .45s var(--ease)}
 .partitions,.partitions>*,.wall-grip{position:absolute}
@@ -1701,23 +1701,24 @@ function initRoof(root){
     const narrow=w<680;
     plan.style.setProperty('--divide',centre+'px');
 
-    const lengths=[1.01,2.49,1.69,1.89];
-    const gap=.19;
+    const lengths=[1.055,2.60,1.75,1.96];
+    const gap=.205;
     const spot=(n,x,y,size)=>{
       const word=words[n];
       word.style.left=x+'px';
       word.style.top=y+'px';
       word.style.fontSize=size+'px';
     };
-    if(!open)for(let row=0;row<2;row++){
-      const y=(row+.5)*h/2;
-      for(let col=0;col<2;col++){
-        const n=row*2+col, width=col?w-centre:centre;
-        const size=Math.min((width-Math.min(48,w*.07))*.94/lengths[n],h*.58);
-        spot(n,(col?centre:0)+width/2,y,Math.max(16,size));
+    if(!open){
+      for(let row=0;row<2;row++){
+        const y=(row+.5)*h/2;
+        for(let col=0;col<2;col++){
+          const n=row*2+col, width=col?w-centre:centre;
+          const size=Math.min((width-Math.min(48,w*.07))*.94/lengths[n],h*.58);
+          spot(n,(col?centre:0)+width/2,y,Math.max(16,size));
+        }
       }
-    }
-    if(open){
+    }else{
       const perRow=narrow?2:4;
       for(let i=0;i<4;i+=perRow){
         const measure=lengths.slice(i,i+perRow).reduce((s,t)=>s+t)+gap*(perRow-1);
