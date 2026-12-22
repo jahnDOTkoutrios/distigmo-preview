@@ -60,7 +60,7 @@ button:disabled{cursor:progress}
     button.disabled = true;
     return;
   }
-  const load = () => fetch('./payload.bin?v=c2cc177f9b45', {credentials:'omit'})
+  const load = () => fetch('./payload.bin?v=16d184e6b56f', {credentials:'omit'})
     .then(r => r.ok ? r.arrayBuffer() : null).then(data => data && new Uint8Array(data)).catch(() => null);
   let payload = load();
   document.querySelector('form').addEventListener('submit', async event => {
